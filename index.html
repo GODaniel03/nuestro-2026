@@ -169,12 +169,12 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 #tintT,#tintB{position:fixed;left:0;right:0;height:8px;z-index:40;background-color:#c8202f}
 #tintT{top:0}#tintB{bottom:0}
 /* iPhone: el reproductor cubre la portada, invisible, para que el primer toque arranque la canción */
-#yts{position:fixed;inset:0;z-index:30;overflow:hidden;opacity:.01}
-#yts.pasa{pointer-events:none}
+#yts{position:fixed;inset:0;z-index:30;overflow:hidden;opacity:.01;pointer-events:none}
 body.espera #abre{opacity:.45;animation:none}
-#yts iframe{position:absolute;left:0;top:-90px;width:100%;height:calc(100% + 180px);border:0}
-#yts.ya{pointer-events:none;inset:auto;left:0;bottom:0;width:200px;height:200px}
-#yts.ya iframe{top:0;height:100%}
+#yts iframe{position:absolute;left:0;top:0;width:200px;height:200px;border:0;transform:scale(2.4);pointer-events:none}
+#yts.lista iframe{pointer-events:auto}
+#yts.ya{inset:auto;left:0;bottom:0;width:200px;height:200px}
+#yts.ya iframe{left:0!important;top:0!important;transform:none}
 
 /* carta: la hoja crece con el texto y cada párrafo entra a su tiempo */
 #carta{overflow-x:hidden;scrollbar-width:none}#carta::-webkit-scrollbar{display:none}
@@ -282,12 +282,22 @@ gsap/CSSPlugin.js:
   // La portada no se abre hasta que la canción suena de verdad (el tiempo de la canción avanza).
   // Último recurso: si 15 s después de pedirla no suena (sin red, YouTube caído), la historia
   // abre igual para no dejarla atrapada en la portada.
-  let pedido = 0, libre = false, verificando = false;
+  let pedido = 0, libre = false, verificando = false, pre = false, kp = 0;
+  // iPhone: el reproductor queda centrado y ampliado bajo el sello, con la canción ya cargada y en pausa,
+  // para que el toque sobre el sello sea directamente el botón de reproducir
+  const armar = () => { if (capa) capa.className = 'lista'; listoParaTocar(); };
+  const ubica = () => {
+    if (!capa) return;
+    const f = capa.querySelector('iframe'), r = document.getElementById('abre').getBoundingClientRect();
+    if (f && r.width) { f.style.left = (r.x + r.width / 2 - 100) + 'px'; f.style.top = (r.y + r.height / 2 - 100) + 'px'; }
+  };
   const abreHistoria = () => { listoParaTocar(); if (!mus.started) window.__w.empieza(); };
   const pide = () => {
     if (mus.started) return;
     pon(ESPERA, true);
-    if (!pedido) { pedido = Date.now(); setTimeout(() => { if (!mus.started) { libre = true; abreHistoria(); } }, 15000); }
+    pedido = pedido || Date.now();
+    clearTimeout(kp);
+    kp = setTimeout(() => { if (!mus.started) { libre = true; abreHistoria(); } }, 20000);
   };
   const verifica = () => {
     if (verificando) return;
@@ -379,18 +389,23 @@ gsap/CSSPlugin.js:
       playerVars: { playsinline: 1, controls: 1, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1, start: INICIO, origin: location.origin },
       events: {
         onReady() {
-          lista = true; mus.ready(); listoParaTocar();
+          lista = true; mus.ready(); if (!capa) listoParaTocar();
           if (capa) {
             if (mus.started) sueltaCapa();
-            else { capa.className = 'lista'; capa.style.pointerEvents = ''; }
+            else { pre = true; try { p.mute(); p.playVideo(); } catch (x) {} setTimeout(() => { if (pre) { pre = false; try { p.unMute(); } catch (x) {} armar(); } }, 5000); }
             return;
           }
           if (quiere && !pausada) yt.play(); else if (!ios) primero();
         },
         onStateChange(e) {
+          if (pre) {   // precarga en silencio: en cuanto arranca se pausa y se le devuelve el sonido
+            if (e.data === 1) { try { p.pauseVideo(); } catch (x) {} }
+            else if (e.data === 2) { pre = false; try { p.unMute(); } catch (x) {} armar(); }
+            return;
+          }
           if (capa && (e.data === 1 || e.data === 3)) { capa.className = 'pasa'; pide(); }
           // si el arranque se cae, el reproductor vuelve a quedar bajo el dedo para el siguiente toque
-          if (capa && !viva && pedido && (e.data === -1 || e.data === 2 || e.data === 5)) { capa.className = 'lista'; pon(TEXTO, false); }
+          if (capa && !viva && pedido && (e.data === -1 || e.data === 2 || e.data === 5)) { capa.className = 'lista'; pon('Toca el sello otra vez', false); }
           if (e.data === 1) { sueltaCapa(); if (!viva) sube(); viva = true; window.__caja = false; mus.set(true); mus.sfx(.35); if (!mus.started && (pedido || ios)) verifica(); }
           else if (e.data === 2) mus.set(false);
           else if (e.data === 0) { p.seekTo(INICIO, true); p.playVideo(); }
@@ -407,6 +422,7 @@ gsap/CSSPlugin.js:
       capa.id = 'yts';
       capa.innerHTML = '<div id="ytp2"></div>';
       document.body.append(capa);
+      setInterval(ubica, 300);
       pon(ESPERA, true);
       // si el reproductor tarda demasiado, la portada se deja abrir sin esperar
       setTimeout(() => { if (!lista) { listoParaTocar(); if (capa) capa.style.pointerEvents = 'none'; } }, 8000);
