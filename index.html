@@ -240,7 +240,7 @@ gsap/CSSPlugin.js:
   const VIDEO = 'JkK8g6FMEXE';
   const INICIO = 6, CORO = 71;
   const mus = window.__mus;
-  let p = null, lista = false, quiere = false, pausada = false, viva = false;
+  let p = null, lista = false, quiere = false, pausada = false, viva = false, modo = '';
 
   const yt = window.__yt = {
     get live() { return viva; },
@@ -252,7 +252,7 @@ gsap/CSSPlugin.js:
       if (!t0) {
         t0 = Date.now();
         setTimeout(() => { if (!viva) { mus.pad(1); mus.sfx(.8); } }, 4000);
-        setTimeout(() => { if (!viva && !pausada) window.__caja = true; }, 25000);
+        setTimeout(() => { if (!viva && !pausada && modo === 'yt') window.__caja = true; }, 25000);
       }
     },
     mute(m) {
@@ -266,10 +266,14 @@ gsap/CSSPlugin.js:
   // el reproductor visible queda solo como último recurso (25 s sin música)
   let t0 = 0;
   const reintenta = () => {
-    if (!quiere || !lista || viva || pausada) return;
+    if (!lista || viva || pausada) return;
     try { p.unMute(); p.playVideo(); } catch (e) {}
   };
-  ['pointerup', 'touchend', 'click'].forEach(ev => addEventListener(ev, reintenta, true));
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, reintenta, true));
+
+  // intento de arranque al cargar la página, antes de cualquier toque
+  // (los navegadores de celular lo bloquean; en ese caso arranca con el primer toque)
+  const primero = () => { try { p.unMute(); p.setVolume(0); p.playVideo(); } catch (e) {} };
 
   // entrada suave del volumen
   const sube = () => {
@@ -305,7 +309,7 @@ gsap/CSSPlugin.js:
       videoId: VIDEO, width: '100%', height: '100%',
       playerVars: { playsinline: 1, controls: 1, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1, start: INICIO, origin: location.origin },
       events: {
-        onReady() { lista = true; mus.ready(); if (quiere && !pausada) yt.play(); },
+        onReady() { lista = true; mus.ready(); if (quiere && !pausada) yt.play(); else primero(); },
         onStateChange(e) {
           if (e.data === 1) { if (!viva) sube(); viva = true; window.__caja = false; mus.set(true); mus.sfx(.35); }
           else if (e.data === 2) mus.set(false);
@@ -315,11 +319,37 @@ gsap/CSSPlugin.js:
       }
     });
   };
-  const s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  s.async = true;
-  s.onerror = respaldo;
-  document.head.append(s);
+  const iniciaYT = () => {
+    modo = 'yt';
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    s.onerror = respaldo;
+    document.head.append(s);
+  };
+
+  // Si junto a la página existe cancion.mp3, se usa ese archivo en vez de YouTube:
+  // un <audio> propio sí arranca con el toque del sello en cualquier celular, iPhone incluido.
+  const iniciaAudio = () => {
+    modo = 'audio';
+    const a = new Audio('cancion.mp3');
+    a.preload = 'auto';
+    a.loop = true;
+    a.addEventListener('loadedmetadata', () => { if (a.currentTime < INICIO) a.currentTime = INICIO; });
+    a.addEventListener('playing', () => { if (!viva) sube(); viva = true; mus.set(true); mus.sfx(.35); });
+    a.addEventListener('pause', () => mus.set(false));
+    p = {
+      unMute() {},
+      setVolume(v) { try { a.volume = v / 100; } catch (e) {} },
+      playVideo() { const r = a.play(); if (r) r.catch(() => {}); },
+      pauseVideo() { a.pause(); },
+      getCurrentTime() { return a.currentTime; }
+    };
+    lista = true;
+    if (quiere && !pausada) yt.play(); else primero();
+  };
+
+  fetch('cancion.mp3', { method: 'HEAD' }).then(r => r.ok, () => false).then(hay => hay ? iniciaAudio() : iniciaYT());
 })();
 
 /* ---- Cuenta regresiva al 2027 y celebración a medianoche ---- */
