@@ -272,7 +272,40 @@ gsap/CSSPlugin.js:
   // abre la historia es el mismo que la hace sonar. Mientras el reproductor carga, el sello espera.
   let capa = null;
   const sueltaCapa = () => { if (capa) { capa.style.pointerEvents = ''; capa.className = 'ya'; capa = null; } };
-  const listoParaTocar = () => { document.body.classList.remove('espera'); hint.textContent = TEXTO; };
+  const ESPERA = 'Espera… no puedes empezar esto sin nuestra canción';
+  const pon = (txt, espera) => {
+    document.body.classList.toggle('espera', espera);
+    if (hint.textContent !== txt) { hint.textContent = txt; dispatchEvent(new Event('resize')); }
+  };
+  const listoParaTocar = () => pon(TEXTO, false);
+
+  // La portada no se abre hasta que la canción suena de verdad (el tiempo de la canción avanza).
+  // Último recurso: si 15 s después de pedirla no suena (sin red, YouTube caído), la historia
+  // abre igual para no dejarla atrapada en la portada.
+  let pedido = 0, libre = false, verificando = false;
+  const abreHistoria = () => { listoParaTocar(); if (!mus.started) window.__w.empieza(); };
+  const pide = () => {
+    if (mus.started) return;
+    pon(ESPERA, true);
+    if (!pedido) { pedido = Date.now(); setTimeout(() => { if (!mus.started) { libre = true; abreHistoria(); } }, 15000); }
+  };
+  const verifica = () => {
+    if (verificando) return;
+    verificando = true;
+    let t1 = 0, n = 0;
+    try { t1 = p.getCurrentTime(); } catch (e) {}
+    const k = setInterval(() => {
+      let t = 0;
+      try { t = p.getCurrentTime(); } catch (e) {}
+      if (t > t1 + .2 || ++n > 20) { clearInterval(k); abreHistoria(); }
+    }, 150);
+  };
+  addEventListener('click', e => {
+    if (mus.started || viva || libre) return;
+    if (!(e.target.closest && e.target.closest('#s0'))) return;
+    e.stopImmediatePropagation();
+    pide();
+  }, true);
 
   const yt = window.__yt = {
     get live() { return viva; },
@@ -280,7 +313,7 @@ gsap/CSSPlugin.js:
       quiere = true;
       if (!lista) return;
       mus.pad(0); mus.sfx(.35);
-      if (!(ios && modo === 'yt')) { try { p.unMute(); p.setVolume(viva ? 100 : 0); p.playVideo(); } catch (e) {} }
+      if (!viva && !(ios && modo === 'yt')) { try { p.unMute(); p.setVolume(0); p.playVideo(); } catch (e) {} }
       if (!t0) {
         t0 = Date.now();
         setTimeout(() => { if (!viva) { mus.pad(1); mus.sfx(.8); } }, 4000);
@@ -332,6 +365,7 @@ gsap/CSSPlugin.js:
   }, 400);
 
   const respaldo = () => {
+    libre = true;
     sueltaCapa();
     listoParaTocar();
     if (viva) return;
@@ -354,8 +388,8 @@ gsap/CSSPlugin.js:
           if (quiere && !pausada) yt.play(); else if (!ios) primero();
         },
         onStateChange(e) {
-          if (capa && (e.data === 1 || e.data === 3)) { capa.className = 'pasa'; if (!mus.started) window.__w.empieza(); }
-          if (e.data === 1) { sueltaCapa(); if (!viva) sube(); viva = true; window.__caja = false; mus.set(true); mus.sfx(.35); }
+          if (capa && (e.data === 1 || e.data === 3)) { capa.className = 'pasa'; pide(); }
+          if (e.data === 1) { sueltaCapa(); if (!viva) sube(); viva = true; window.__caja = false; mus.set(true); mus.sfx(.35); if (!mus.started && (pedido || ios)) verifica(); }
           else if (e.data === 2) mus.set(false);
           else if (e.data === 0) { p.seekTo(INICIO, true); p.playVideo(); }
         },
@@ -371,12 +405,9 @@ gsap/CSSPlugin.js:
       capa.id = 'yts';
       capa.innerHTML = '<div id="ytp2"></div>';
       document.body.append(capa);
-      document.body.classList.add('espera');
-      hint.textContent = 'Preparando nuestra canción…';
+      pon(ESPERA, true);
       // si el reproductor tarda demasiado, la portada se deja abrir sin esperar
       setTimeout(() => { if (!lista) { listoParaTocar(); if (capa) capa.style.pointerEvents = 'none'; } }, 8000);
-      // si el toque entró al reproductor pero la canción tarda en arrancar, la historia abre igual
-      addEventListener('blur', () => setTimeout(() => { if (capa && lista && !mus.started) window.__w.empieza(); }, 2500));
     }
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
@@ -392,7 +423,7 @@ gsap/CSSPlugin.js:
     a.preload = 'auto';
     a.loop = true;
     a.addEventListener('loadedmetadata', () => { if (a.currentTime < INICIO) a.currentTime = INICIO; });
-    a.addEventListener('playing', () => { if (!viva) sube(); viva = true; mus.set(true); mus.sfx(.35); });
+    a.addEventListener('playing', () => { if (!viva) sube(); viva = true; mus.set(true); mus.sfx(.35); if (!mus.started && pedido) verifica(); });
     a.addEventListener('pause', () => mus.set(false));
     p = {
       unMute() {},
