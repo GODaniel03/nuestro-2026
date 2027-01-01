@@ -389,6 +389,8 @@ gsap/CSSPlugin.js:
         },
         onStateChange(e) {
           if (capa && (e.data === 1 || e.data === 3)) { capa.className = 'pasa'; pide(); }
+          // si el arranque se cae, el reproductor vuelve a quedar bajo el dedo para el siguiente toque
+          if (capa && !viva && pedido && (e.data === -1 || e.data === 2 || e.data === 5)) capa.className = 'lista';
           if (e.data === 1) { sueltaCapa(); if (!viva) sube(); viva = true; window.__caja = false; mus.set(true); mus.sfx(.35); if (!mus.started && (pedido || ios)) verifica(); }
           else if (e.data === 2) mus.set(false);
           else if (e.data === 0) { p.seekTo(INICIO, true); p.playVideo(); }
