@@ -142,10 +142,10 @@ figcaption{position:absolute;left:0;right:0;bottom:9px;font:700 24px/1 Caveat,cu
 #plato::after{content:"¿otra ronda?";position:absolute;inset:0;display:grid;place-items:center;color:#2b2320;font:700 32px/1 Caveat,cursive;rotate:-5deg;opacity:0;transition:opacity .5s .3s;pointer-events:none}
 .hecho #plato::after{opacity:1}
 /* semáforo */
-#semaforo{position:relative;z-index:2;display:grid;gap:12px;margin-bottom:28px;padding:16px;border-radius:28px;background:#1d2320;box-shadow:0 22px 36px -14px #000a}
+#semaforo{position:relative;z-index:2;display:grid;gap:12px;margin-bottom:50px;padding:16px;border-radius:28px;background:#1d2320;box-shadow:0 22px 36px -14px #000a}
 .luz{display:block;width:60px;height:60px;border-radius:50%;background:var(--c);opacity:.2;transition:opacity .35s,box-shadow .35s}
 .luz.on{opacity:1;box-shadow:0 0 26px 6px var(--c)}
-#aprob{position:absolute;z-index:3;left:80%;top:72%;translate:-50% -50%;rotate:-11deg;white-space:nowrap;padding:10px 12px;border:4px double #c8202f;border-radius:10px;background:#fffdf8;color:#c8202f;font:800 19px/1 Unbounded,system-ui,sans-serif;opacity:0;scale:2.6;transition:opacity .28s .5s,scale .28s cubic-bezier(.5,0,1,.6) .5s;pointer-events:none}
+#aprob{position:absolute;z-index:3;left:50%;top:calc(100% + 6px);translate:-50% -50%;rotate:-11deg;white-space:nowrap;padding:10px 12px;border:4px double #c8202f;border-radius:10px;background:#fffdf8;color:#c8202f;font:800 19px/1 Unbounded,system-ui,sans-serif;opacity:0;scale:2.6;transition:opacity .28s .5s,scale .28s cubic-bezier(.5,0,1,.6) .5s;pointer-events:none}
 .hecho #aprob{opacity:1;scale:1}
 /* tres cosas */
 #cosas{position:relative;z-index:2;display:grid;gap:16px;margin-bottom:26px}
@@ -156,7 +156,7 @@ figcaption{position:absolute;left:0;right:0;bottom:9px;font:700 24px/1 Caveat,cu
 /* brindis */
 #copas{position:relative;z-index:2;display:flex;gap:76px;margin-bottom:28px;color:#f6d98b;transition:gap .45s cubic-bezier(.5,0,.6,1)}
 #copas svg{display:block;width:74px;transform-origin:50% 92%;transition:rotate .45s cubic-bezier(.5,0,.6,1)}
-#copas.on{gap:0}#copas.on svg{rotate:13deg}#copas.on svg+svg{rotate:-13deg}
+#copas.on{gap:34px}#copas.on svg{rotate:11deg}#copas.on svg+svg{rotate:-11deg}
 @media (max-height:700px){.peli{width:50px;height:50px}#plato{width:min(60vw,230px)}.luz{width:48px;height:48px}.cosa{padding:13px 16px;font-size:28px}#copas svg{width:60px}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
