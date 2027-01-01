@@ -187,11 +187,13 @@ gsap/CSSPlugin.js:
 </script>
 <script>
 /* ---- Música: la canción real desde YouTube ----
-   Arranca con el toque del sello. INICIO = segundo del video donde empieza a sonar.
-   Con INICIO = 0 el coro entra cerca del minuto 1:05, a mitad del recorrido. */
+   Arranca con el toque del sello. INICIO = segundo del video donde empieza a sonar
+   y CORO = segundo del video donde entra el primer coro (aprox. 1:10).
+   Con INICIO = 12 quedan unos segundos de cuerdas, entra la voz y el coro suena
+   cerca del minuto de recorrido, a mitad de la historia. */
 (() => {
   const VIDEO = 'JkK8g6FMEXE';
-  const INICIO = 0;
+  const INICIO = 12, CORO = 70;
   const mus = window.__mus;
   let p = null, lista = false, quiere = false, pausada = false, viva = false;
 
@@ -201,7 +203,7 @@ gsap/CSSPlugin.js:
       quiere = true;
       if (!lista) return;
       mus.pad(0);
-      try { p.unMute(); p.setVolume(100); p.playVideo(); } catch (e) {}
+      try { p.unMute(); p.setVolume(viva ? 100 : 0); p.playVideo(); } catch (e) {}
       setTimeout(() => { if (!viva) mus.pad(1); }, 4000);
     },
     mute(m) {
@@ -210,6 +212,29 @@ gsap/CSSPlugin.js:
       try { m ? p.pauseVideo() : p.playVideo(); } catch (e) {}
     }
   };
+
+  // entrada suave del volumen
+  const sube = () => {
+    let v = 0;
+    const k = setInterval(() => {
+      v = Math.min(100, v + 5);
+      try { p.setVolume(v); } catch (e) {}
+      if (v >= 100) clearInterval(k);
+    }, 90);
+  };
+
+  // lluvia de pétalos cuando entra el primer coro
+  let coro = false;
+  setInterval(() => {
+    if (coro || !viva || document.hidden) return;
+    let t = 0;
+    try { t = p.getCurrentTime(); } catch (e) {}
+    if (t < CORO || t > CORO + 8) return;
+    coro = true;
+    const w = window.__w;
+    for (let i = 0; i < 7; i++) setTimeout(() =>
+      w.kt(innerWidth / 2, -10, 34, ['#ff8fa3', '#fff4e6', '#c8202f', '#ffd3df'], { v: 10, dir: Math.PI / 2, g: .05, t: 4, k: 'p' }), i * 1300);
+  }, 400);
 
   const respaldo = () => {
     if (viva) return;
@@ -224,7 +249,7 @@ gsap/CSSPlugin.js:
       events: {
         onReady() { lista = true; mus.ready(); if (quiere && !pausada) yt.play(); },
         onStateChange(e) {
-          if (e.data === 1) { viva = true; mus.set(true); }
+          if (e.data === 1) { if (!viva) sube(); viva = true; mus.set(true); }
           else if (e.data === 2) mus.set(false);
           else if (e.data === 0) { p.seekTo(INICIO, true); p.playVideo(); }
         },
