@@ -166,6 +166,7 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 #tintT{top:0}#tintB{bottom:0}
 /* iPhone: el reproductor cubre la portada, invisible, para que el primer toque arranque la canción */
 #yts{position:fixed;inset:0;z-index:30;overflow:hidden;opacity:.01}
+#yts.pasa{pointer-events:none}
 body.espera #abre{opacity:.45;animation:none}
 #yts iframe{position:absolute;left:0;top:-90px;width:100%;height:calc(100% + 180px);border:0}
 #yts.ya{pointer-events:none;inset:auto;left:0;bottom:0;width:200px;height:200px}
@@ -342,7 +343,7 @@ gsap/CSSPlugin.js:
           if (quiere && !pausada) yt.play(); else if (!ios) primero();
         },
         onStateChange(e) {
-          if (capa && (e.data === 1 || e.data === 3) && !mus.started) window.__w.empieza();
+          if (capa && (e.data === 1 || e.data === 3)) { capa.className = 'pasa'; if (!mus.started) window.__w.empieza(); }
           if (e.data === 1) { sueltaCapa(); if (!viva) sube(); viva = true; window.__caja = false; mus.set(true); mus.sfx(.35); }
           else if (e.data === 2) mus.set(false);
           else if (e.data === 0) { p.seekTo(INICIO, true); p.playVideo(); }
